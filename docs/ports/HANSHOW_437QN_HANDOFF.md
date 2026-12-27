@@ -8,9 +8,9 @@ No physical tag, programmer, erase, write, OTA or flash operation was run for th
 1. **Current code commit:** `13413532579800429470ac1cdfe99b24a74b3ca5`
    (`feat(telink): enable B5E3 drive config generator and 0x0085 path`), branch
    `feature/hanshow-437qn` in `nadialedzs/Firmware_Unified` (fork of OpenDisplay).
-   This handoff file is added by the docs commit right after that commit; use
-   `git log -1 -- docs/ports/HANSHOW_437QN_HANDOFF.md` for its exact SHA. Check
-   `git status` first; do not push to `OpenDisplay/Firmware_Unified`.
+   Documentation/artifacts commit: `6877cd668ae1461b21dff8392b5430fdb8158d93`; use
+   `git log -1 -- docs/ports/HANSHOW_437QN_HANDOFF.md` for any later doc-only commit.
+   Check `git status` first; do not push to `OpenDisplay/Firmware_Unified`.
 2. **Environment (WSL Ubuntu 24.04):**
    ```bash
    sudo apt-get update && sudo apt-get install -y libssl-dev
@@ -76,8 +76,7 @@ config-driven path:
 | Reference lab | `nadialedzs/hanshow-437qn-lab` — read-only material, do not modify |
 | Reference waveform | lab `artifacts/waveforms/waveform_b5e3_0x78000_0x7afff.bin`, 12288 B, SHA-256 `35bc814db8347ef8e85305895e798e20566c7c9dfbf69249405563fd07e528d3` |
 
-Working tree at last check: clean except the untracked/ignored raw binaries in
-`docs/ports/hanshow-437qn-progress-2026-12-27/` if not force-added.
+Working tree at last check: clean after commit `6877cd66`.
 
 ## 3. Development environment
 
@@ -224,9 +223,8 @@ runs init for pass 1 with slot 2/3 etc → END finishes final tail, sleep and ra
 ## 8. Firmware state and artifacts
 
 Artifacts directory: `docs/ports/hanshow-437qn-progress-2026-12-27/`. `*.bin/*.elf/*.map`
-are ignored by `.gitignore`; the committed directory has `SHA256SUMS.txt` and
-`tlsr-build.log`, and the raw files exist in the working tree (force-add if they must be in
-git; baseline artifacts are in the private lab).
+are ignored by `.gitignore` and were force-added to the branch; `SHA256SUMS.txt` and
+`tlsr-build.log` are committed normally.
 
 | Artifact | Size (bytes) | SHA-256 |
 |---|---:|---|
@@ -270,8 +268,8 @@ git; baseline artifacts are in the private lab).
    power-up on refusal). Check power/BUSY behavior on hardware; a cleaner ordering may be
    possible without breaking host tests.
 9. No `0xB0` calibration data; host palette/rendering path for BWRY not validated end to end.
-10. Raw `*.bin/*.elf/*.map` in artifact directory are ignored by git; do not assume they are
-    in a fresh clone.
+10. Raw `*.bin/*.elf/*.map` in artifact directory are ignored by `.gitignore` and were
+    force-added; future rebuilds need `git add -f` to update them.
 
 ## 10. Hardware and safety limits
 
