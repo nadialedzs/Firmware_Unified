@@ -243,22 +243,29 @@ Kolejność w `shared/core/od_cmd_drive.c`:
   - 18 rekordów (9 okien × 2 fazy) po 552 B; wszystkie 18 mają identyczny 17-bajtowy
     ogon `535..551`: `0f0006070f033f15372329650400200000`;
   - nazwane zakresy adresów rekordów: `0x78188` .. `0x7A858` wewnątrz 12288 B.
-- **[F]** Z gate 15–30 °C wynikają wybory brzegowe: przy dokładnie 15.00 °C wybierany
-  jest deskryptor 3 (okno `(9,15]`), przy 20.00 °C — 4, przy 25.00 °C — 5,
-  przy 30.00 °C — 6.
+- **[F]** Bramka `temperature < 15 || temperature > 30` (`panel_probe.c:311-313`)
+  akceptuje temperatury 15..30 °C włącznie (odczyt `int8`, całe °C). Wybór deskryptora
+  daje wtedy **4 okna**: deskryptor 3 przy dokładnie 15.00 °C (okno `(9,15]`),
+  deskryptor 4 dla 16..20 °C `(15,20]`, deskryptor 5 dla 21..25 °C `(20,25]`,
+  deskryptor 6 dla 26..30 °C `(25,30]`. Zakres ścisły `(15,30]` (bez 15.00 °C)
+  używa tylko deskryptorów 4..6, czyli 3 okien.
+- **[F]** Liczba rekordów dla zakresu: pełny `[15,30]` → 4 okna × 2 fazy = **8 rekordów**;
+  ograniczony `(15,30]` → 3 okna × 2 fazy = **6 rekordów**. Wszystkie 8 rekordów pełnego
+  zakresu mają różne SHA-256 (0 wspólnych); w całym pliku 17 z 18 rekordów jest różnych.
+  Nie wolno zakładać współdzielenia rekordów na podstawie identycznych ogonów.
 
 ### 3.2 Porównanie z mechanizmami OpenDisplay
 
 | Element B5E3 | Mechanizm OpenDisplay | Można odwzorować bez zmian? |
 |---|---|---|
 | 2 pełne passy na ramkę | `passes` 1..8, `passes * frame_bytes`, granica passu w `stream_write` (`od_epd_cfg.c:2104,2135-2150`) | **[F] Tak** dla liczby passów i strumienia 2 × 21120 B; **nie** dla treści faz (niżej) |
-| Osobny rekord 552 B na fazę | `lut_slot[pass]` (0xAE) + 0xAF slot, `LUT`/`LUT_SLICE` (`od_epd.c:709-731,977-999`) | **[F] Częściowo**: 552 ≤ 1024 (`OD_LUT_MAX_BYTES`, `od_epd_lut.h:35`), ale lint rodziny `JD_BWRY` wymaga dokładnie 535 B (`od_epd_lut.c:41`), a rodzina `NONE` przyjmuje ≤1024 (`:43`). 535 B + stały ogon 17 B można rozdzielić: slot 535 B dla komendy 0x20, ogon jako stałe w sekwencji. 552 B w jednym slocie wymaga `lut_family=0` |
+| Osobny rekord 552 B na fazę | `lut_slot[pass]` (0xAE) + 0xAF slot, `LUT`/`LUT_SLICE` (`od_epd.c:709-731,977-999`) | **[F] Częściowo**: 552 ≤ 1024 (`OD_LUT_MAX_BYTES`, `od_epd_lut.h:35`). Rodzina `JD_BWRY` wymaga **nie tylko długości 535 B** (`family_len_ok()`, `od_epd_lut.c:37-44`): `od_lut_lint_feed()`/`od_lut_lint_done()` (`:65-129`) sprawdzają strukturę 6 bloków × 8 wierszy × 11 B, czasy wierszy, znaczniki końca bloku i `M=0`. Wynik `od_lut_lint(JD_BWRY, ...)` dla pierwszych 535 B rekordów B5E3 jest **nierozstrzygnięty** — bez PASS wariant W1-A jest niepotwierdzony. Rodzina `NONE` przyjmuje ≤1024 B (`:43`), ale omija też listę zakazanych komend: `od_lut_never_send()` zwraca `false` dla `NONE` (`:134-140`). 552/553 B w jednym slocie wymaga `lut_family=0` i audytu komend |
 | Kolejność inicjalizacji i komendy | sekwencja 0xAE `[len][cmd][data]` + escape (`od_epd.c:897-1050`, gramatyka `opendisplay_structs.h` okolice 1645-1695) | **[F] Tak** dla większości komend (stałe i dane z rekordu przez `LUT`/`LUT_SLICE`, limit 128 kroków, okno 128 B; `docs/CONFIG_DRIVEN_DISPLAY.md` §Limits) |
 | `0x50` = `0x37`/`0x97` zależne od fazy (`panel_probe.c:243`) | Jedna sekwencja na wszystkie passy; `vsn1[pass]` patchuje **tylko bajt 3 slotu LUT** (`od_epd.c:715-723`), a nie stałe komendy | **[F] Nie wprost**. [H] Obejście bez zmiany protokołu: krok samej komendy `0x50` (`len=1` w gramatyce, `step_decode` `od_epd.c:302-307`) + `LUT_SLICE` pojedynczego bajtu ze slotu per faza (slot 553 B z bajtem fazy; rodzina `NONE`). Wymaga testu hostowego i hostowego generatora; alternatywa to rozszerzenie protokołu o patch stałej per pass |
 | Piksele: różne mapowanie dla faz (`panel_probe.c:254-263`) | Host wysyła bajty ramki passu; `code_map` nie jest stosowany (`docs/CONFIG_DRIVEN_DISPLAY.md` §code_map, `od_epd_cfg_code_map()` `od_epd_cfg.c:1612-1618`). `PIXEL_XFORM` jest tylko 1bpp→2bpp i wyłączony na Telink (`OD_EPD_WITH_CANDIDATE_ESC` domyślnie 0, `od_epd.h:177-178`) | **[F] Tylko hostowo**: host musi wysłać osobną ramkę 21120 B dla fazy 0 i fazy 1 według tabel `{1,1,3,2}` / `{1,0,1,1}`. Protokół na to pozwala (passes=2); firmware nie transformuje 2bpp per pass |
-| Temperatura: 9 okien, wybór **przy każdej fazie** po jej resecie (`panel_probe.c:300-315`) | Tryb wybierany **raz** na START (`od_cmd_drive.c:227-233`); okno trybu `min <= t <= max` (`od_epd_cfg.c:1671-1674`); brak ponownego odczytu temperatury między passami; `temp_policy` działa tylko na START; tryb 0 / fallback | **[F] Nie wprost**. [H] Osobny tryb na pasmo 15–20 / 20–25 / 25–30 °C (strefy brzegowe: B5E3 `(min,max]` kontra OpenDisplay domknięte `[min,max]`; przy 15/20/25/30 °C trzeba dobrać okna lub zaakceptować różnicę). Odczyt temperatury w targetcie jest buforowany z poprzedniego `panel_up` (TTL 1 h, `od_tlsr_display.c:373-421,544-548`) |
+| Temperatura: 9 okien, wybór **przy każdej fazie** po jej resecie (`panel_probe.c:300-315`) | Tryb wskazuje host na START (`od_cmd_drive.c:227-233`); `od_epd_cfg_prepare_mode()` tylko waliduje wskazany tryb (brak automatycznego wyboru pasma); okno trybu `min <= t <= max` (`od_epd_cfg.c:1671-1674`); `TEMP_UNKNOWN` pomija okno (`:1699-1701`); brak ponownego odczytu temperatury między passami; `temp_policy` działa tylko na START; `SUBSTITUTE` do mode-0 to single-pass | **[F] Nie wprost**. [H] Dla pełnego `[15,30]` trzeba 4 trybów: 15.00 °C (deskryptor 3), 16..20 (4), 21..25 (5), 26..30 (6); dla `(15,30]` 3 trybów (4..6). Strefy brzegowe B5E3 `(min,max]` kontra OpenDisplay domknięte `[min,max]`; przy 15/20/25/30 °C trzeba dobrać okna lub zaakceptować różnicę. Odczyt temperatury w targetcie jest buforowany z poprzedniego `panel_up` (TTL 1 h, `od_tlsr_display.c:373-421,544-548`), a START czyta go przed `panel_up` — host musi znać temperaturę przed START |
 | Reset panelu i sekwencja między fazami | `od_epd_begin_pass` woła `io->reset(10)` (`od_epd.c:1399`); target `bus_reset()` (3 × 10 ms, `od_tlsr_display.c:241-252`); `panel_probe` ma własne `reset_panel()` z dłuższymi czasami i cyklem zasilania (`panel_probe.c:146-160`) | **[N] Nie potwierdzono** zgodności czasów ani zachowania zasilania między fazami; wymaga decyzji i testu sprzętowego w przyszłości |
-| 9 okien × 2 faz = 18 rekordów | Maks. 16 slotów 0xAF (`OD_LUT_SLOT_MAX=16u`, `od_epd_lut.h:32`); cały config ≤ 4096 B (`OD_CONFIG_MAX_SIZE`, `CMakeLists.txt:63`) | **[F] Nie da się zmieścić wszystkich 18 rekordów jako slotów**. Dla bramki 15–30 °C potrzeba max 6 rekordów (3 pasma × 2 fazy = 3312 B surowych danych + nagłówki pakietów i sekwencje); to wstępny warunek, nie potwierdzenie zmieszczenia w 4096 B |
+| 9 okien × 2 faz = 18 rekordów; zakres [15,30] = 8 rekordów, (15,30] = 6 | Maks. 16 slotów 0xAF (`OD_LUT_SLOT_MAX=16u`, `od_epd_lut.h:32`); cały config ≤ 4096 B (`OD_CONFIG_MAX_SIZE`, `CMakeLists.txt:63`) | **[F] Wszystkie 18 rekordów nie zmieszczą się w 16 slotach**. Dla pełnego `[15,30]`: 8 rekordów = 8 slotów, ale surowo **8×552 = 4416 B** lub **8×535 = 4280 B** — oba przekraczają 4096 B jeszcze przed nagłówkami i sekwencją. Dla `(15,30]`: 6 rekordów = 6 slotów, surowo 3312 B (552 B) lub 3210 B (535 B); koszt nagłówków/sekwencii jest **niezmierzony**, więc zmieszczenie w 4096 B nie jest potwierdzone |
 | Tryb 0 dla zwykłego uploadu/boot | Inwariant mode-0: single-pass, schemat panelu (`docs/CONFIG_DRIVEN_DISPLAY.md`) | **[F]** Dwupassowy pełny tryb B5E3 nie może być trybem 0; pełny refresh wymaga `0x0085` (albo osobnej ścieżki), a `0x70` pozostaje single-pass dla trybu 0 |
 
 Podsumowanie: bez zmian protokołu da się odwzorować **szkielet** (2 passy, 2 ramki po
@@ -313,9 +320,13 @@ per faza (tej nie ma w firmware; musi ją wykonać host).
 
 - **[F]** Waveform B5E3 ma 12288 B. Nie mieści się w zapasie obrazu 1452 B ani
   3500 B, ani w limicie configu 4096 B. Nie mieści się też jako 18 rekordów × 552 B
-  (9936 B). Nawet 6 rekordów dla 15–30 °C to 3312 B surowych danych + nagłówki 0xAF,
-  pakiet 0xAE, 0xB1 i 0x20 — trzeba to zmierzyć i zmieścić w 4096 B, czego **nie
-  potwierdzono**.
+  (9936 B).
+- **[F]** Pełny aktualny zakres `[15,30]` wymaga 8 rekordów (4 okna × 2 fazy):
+  **8×552 = 4416 B** lub **8×535 = 4280 B** — oba przekraczają 4096 B jeszcze przed
+  nagłówkami 0xAF, pakietem 0xAE/0xB1/0x20 i sekwencją. Ograniczenie do `(15,30]` daje
+  3 okna × 2 = 6 rekordów: **6×552 = 3312 B** lub **6×535 = 3210 B** surowo. Koszt
+  nagłówków i sekwencji jest **niezmierzony**; nie wiadomo, czy zmieści się w 4096 B.
+  Nie wolno tego zakładać bez pomiaru.
 - **[F]** Nie wolno użyć `0x78000` ani przenieść tam danych legacy; to obszar master
   pairing i poza zakresem zapisu OpenDisplay. Nie wolno też utożsamiać dawcy J663 z
   potwierdzoną zgodnością szyby 437Q-N.
@@ -356,25 +367,63 @@ per faza (tej nie ma w firmware; musi ją wykonać host).
 Tylko warianty z potwierdzonym supportem w istniejącym kodzie shared; żaden nie jest
 jeszcze włączony w targetcie Telink. `0x78000` jest jawnie odrzucone we wszystkich.
 
-### W1. Sloty 0xAF w configu (nieskompresowane) + tryby 0xAE
+| Wariant | Zakres temperatur | Okna × fazy | Rekordy | Bajty surowe (552 / 535 B) | Koszt nagłówków | Werdykt względem 4096 B |
+|---|---|---|---|---|---|---|
+| W1-A/W1-B uncompressed | pełny `[15,30]` | 4 × 2 | **8** | **4416 / 4280 B** | niezmierzony (dochodzi) | **przekracza 4096 B już surowo** — odrzucone dla pełnego zakresu |
+| W1-A/W1-B uncompressed | ograniczony `(15,30]` | 3 × 2 | **6** | **3312 / 3210 B** | niezmierzony | surowo < 4096 B, ale brak dowodu po nagłówkach; **niezatwierdzone** |
+| W2 compressed (payload raw deflate zmierzony offline) | pełny `[15,30]` / `(15,30]` | 4×2 / 3×2 | 8 / 6 | payload **1882 / 1711 B** (8 rec.) i **1420 / 1291 B** (6 rec.) | niezmierzony | payload < 4096 B, ale wymaga cache > 0 i RAM; **brak dowodu** (target cache=0, retention 720 B) |
+| W3 INLINE_LUT | per transfer 2 aktywne fazy | 2 | 2 | 1104 / 1070 B + narzut inline | niezmierzony; config bez waveformu też niezmierzony | blokada cache=0 i RAM; **nierozstrzygnięte** |
+
+Uwaga do W2: podane liczby to zmierzony offline (Python `zlib`, raw deflate poziom 9)
+rozmiar payloadu samych rekordów; **nie** obejmują nagłówków pakietów 0xAF, CRC ani
+ramek configu i nie są pomiarem firmware. Nie zastępują pomiaru configu.
+
+### W1-A. Sloty 0xAF 535 B (rodzina `JD_BWRY`) + stały ogon w sekwencji
 
 - **Mechanizm [F]:** 0xAF display_lut przechowuje sloty do 1024 B; `od_epd_cfg.c`
   `stored_waves()`/`io_lut_read()` czytają je z configu (`shared/core/od_epd_cfg.c:450-470,
   1469-1493`); sekwencja wysyła slot przez `LUT` lub `LUT_SLICE`
   (`shared/core/od_epd.c:709-731,977-999`). Slot może być wskazywany per pass przez
-  `lut_slot[pass]` (`od_epd.c:1384`). Rodzina `JD_BWRY` (0xB1 tail, `od_epd_lut.c:41`)
-  wymaga 535 B; rodzina `NONE` pozwala do 1024 B (`:43`).
-- **Mapowanie B5E3:** wariant A: 535 B tabeli na slot (`JD_BWRY`), stały ogon 17 B w
-  sekwencji; wariant B: całe 552 B (lub 553 B z bajtem fazy `0x50`) w slocie przy
-  `lut_family=0` i `LUT_SLICE`.
-- **Limity [F]:** config ≤ 4096 B; slotów ≤ 16; brak kompresji bez cache; limit
-  128 kroków / 128 B okna sekwencji; ogon/parametry per faza nadal wymagają rozwiązania
-  (sekcja 3).
+  `lut_slot[pass]` (`od_epd.c:1384`). Rodzina `JD_BWRY` wymaga dokładnie 535 B
+  (`od_epd_lut.c:41`).
+- **Mapowanie B5E3 [F]:** slot 535 B niesie tabelę dla komendy `0x20` (`wave[0..534]`).
+  Stały 17-bajtowy ogon `535..551` (`0f0006070f033f15372329650400200000`) nie jest jedną
+  komendą: `wave[535..538]` służy walidacji, `wave[539..545]` (7 B) jest danymi komendy
+  `0x06`, `wave[548..551]` (4 B) danymi `0x65`, a `wave[546..547]` są sprawdzane; ponadto
+  `0x30` używa `wave[6]`, a `0x82` używa `wave[5] ^ 0x80` (`panel_probe.c:213-214,225-251`).
+  Ponieważ ogon jest identyczny we wszystkich 18 rekordach, może być stałymi sekwencji.
+- **Limity [F]:** pełny `[15,30]` to 8×535 = **4280 B** > 4096 B już przed nagłówkami —
+  W1-A nie mieści się dla pełnego zakresu. Ograniczony `(15,30]` to 6×535 = **3210 B**
+  surowo; nagłówki 0xAF/0xAE/0xB1/0x20 i sekwencje **niezmierzone**, więc zmieszczenie
+  w 4096 B jest niepotwierdzone. Slotów ≤ 16 (8 lub 6 mieści się), limit 128 kroków /
+  128 B okna sekwencji nadal obowiązuje.
+- **Lint [F]/[N]:** długość 535 B to nie wszystko. `od_lut_lint_feed()`/`od_lut_lint_done()`
+  (`od_epd_lut.c:65-129`) sprawdzają strukturę 6 bloków × 8 wierszy × 11 B, czasy,
+  znacznik końca bloku i `M=0`. **Nie ma wyniku PASS** dla pierwszych 535 B rekordów
+  B5E3; dopóki `od_lut_lint(JD_BWRY, ...)` nie przejdzie, W1-A jest niepotwierdzony.
+- **0x50 per faza [N]:** 535-bajtowy slot **nie dostarcza automatycznie** bajtu
+  `0x37/0x97` zależnego od fazy (`panel_probe.c:243`); potrzebny jest konkretny,
+  dodatkowy mechanizm (np. osobny krok komendy i `LUT_SLICE` albo rozszerzenie per-pass).
+  W1-A nie jest więc pełnym rozwiązaniem B5E3 bez tego mechanizmu.
 - **RAM:** 0 B na cache (odczyt z configu na żądanie); statyki bez zmian.
-- **Ryzyko:** nie zmieszczą się wszystkie 18 rekordów (16 slotów); 6 rekordów +
-  nagłówki może przekroczyć 4096 B — trzeba zmierzyć; konieczna aktywacja
-  `OD_CAP_DRIVE_WRITE`; brak per-fazowej temperatury i różnic w komendzie `0x50`.
-  To wariant minimalny, ale wymaga hostowego generatora pakietów i testów.
+- **Ryzyko:** lint i 0x50 nierozstrzygnięte; pełny zakres przekracza 4096 B; brak
+  per-fazowej temperatury; wymaga aktywacji `OD_CAP_DRIVE_WRITE` i hostowego generatora.
+
+### W1-B. Sloty 0xAF 552/553 B z `lut_family=NONE`
+
+- **Mechanizm [F]:** rodzina `NONE` przyjmuje ≤ 1024 B (`od_epd_lut.c:43`), więc slot
+  może przechować całe 552 B rekordu (lub 553 B z bajtem fazy `0x50`) i odtwarzać go
+  przez `LUT`/`LUT_SLICE`; może też przechować bajt fazy do wysłania przez `LUT_SLICE`
+  (mechanizm do zaprojektowania).
+- **Limity [F]:** pełny `[15,30]` to 8×552 = **4416 B** > 4096 B przed nagłówkami —
+  odrzucone dla pełnego zakresu. Ograniczony `(15,30]` to 6×552 = **3312 B** surowo;
+  nagłówki i sekwencje **niezmierzone**, zmieszczenie w 4096 B niepotwierdzone.
+- **Ryzyko rodziny `NONE` [F]:** `od_lut_never_send()` zwraca `false` dla
+  `OD_LUT_FAMILY_NONE` (`od_epd_lut.c:134-140`), więc W1-B omija nie tylko strukturalny
+  lint, ale także listę zakazanych komend (`0x90/0x91/0xA0..0xA3/0x8F/0xFB/0xFF`).
+  To **nie jest automatycznie bezpieczne**: wymagany jest audyt wszystkich komend
+  sekwencji i ich parametrów przed użyciem. Rodzina `NONE` nie daje PASS linu `JD_BWRY`.
+- **RAM:** 0 B na cache; statyki bez zmian. Brak per-fazowej temperatury.
 
 ### W2. Sloty 0xAF kompresowane (deflate, bit 7 slotu)
 
@@ -382,12 +431,15 @@ jeszcze włączony w targetcie Telink. `0x78000` jest jawnie odrzucone we wszyst
   inflate działa tylko przy `OD_EPD_LUT_CACHE > 0` (`od_epd_cfg.c:428-470`); bez cache
   slot jest nieobecny. Stałe `OD_LUT_MAX_BYTES=1024` dotyczą też wyniku inflacji
   (`od_epd_lut.h:25-35`).
-- **Plusy:** może zmniejszyć zajętość configu dla 6 rekordów (do zmierzenia); brak zmian
-  w obrazie/flash.
-- **Minusy/ryzyko:** target ma `OD_EPD_LUT_CACHE=0`; włączenie cache domyślnie 2
+- **Pomiar offline [F]:** payload raw deflate (poziom 9) dla 8 rekordów wynosi
+  **1882 B** (rekordy 552 B) lub **1711 B** (535 B); dla 6 rekordów **1420 B** / **1291 B**.
+  To payload bez nagłówków 0xAF/CRC/ramek configu (niezmierzonych), więc nie jest
+  dowodem zmieszczenia się configu w 4096 B.
+- **Minusy/ryzyko [F]:** target ma `OD_EPD_LUT_CACHE=0`; włączenie cache domyślnie 2
   (~2 KB statyków w retention) przekracza 720 B zapasu retention (sekcja 5.2) — wymaga
-  zmiany rozmieszczenia RAM lub cache; nadal config ≤4096 B, slot ≤1024 B, rodzinny lint
-  i problemy per-pass/temperatura jak w W1. Nie jest to mniejszy wysiłek niż W1.
+  zmiany rozmieszczenia RAM lub zmniejszenia cache, czego nie rozwiązano. Nawet jeśli
+  payload się kompresuje, W2 nie jest dowodem rozwiązania bez pomiaru configu i RAM;
+  lint/rodzina i problemy per-pass/temperatura pozostają jak w W1.
 
 ### W3. INLINE_LUT w strumieniu 0x0085 (bez zapisu do flash)
 
@@ -400,11 +452,13 @@ jeszcze włączony w targetcie Telink. `0x78000` jest jawnie odrzucone we wszyst
 - **Stan targetu [F]:** `od_epd_cfg_inline_expect()` zwraca `false` przy
   `OD_EPD_LUT_CACHE=0` (`od_epd_cfg.c:1931-1938`), więc START dostaje
   `OD_ERR_DRIVE_UNSUPPORTED`. Wymaga włączenia cache i miejsca w RAM (patrz W2).
-- **Plusy:** brak trwałego magazynu waveformu; host może wysłać tylko 2 aktualne tabele
-  (2 × 552 = 1104 B) na transfer; brak zajętości configu na waveform.
+- **Plusy:** brak trwałego magazynu waveformu; host może wysłać tylko 2 aktywne tabele
+  (2 × 552 = 1104 B lub 2 × 535 = 1070 B) na transfer; config nie musi mieścić 8 rekordów,
+  ale nadal musi mieścić tryby/sekwencje/pakiety (rozmiar **niezmierzony**).
 - **Ryzyko:** RAM cache (retencja 720 B), konieczność wysyłania tabel przy każdym
-  transferze, nadal limit 1024 B/slot i lint rodziny, zależność od `inline_len` i
-  kompresji; host musi wspierać nową flagę.
+  transferze, nadal limit 1024 B/slot i lint/rodzina (`JD_BWRY` PASS nierozstrzygnięty,
+  `NONE` omija listę zakazanych komend), narzut `inline_len` niezmierzony; host musi
+  wspierać nową flagę.
 
 ### W4. Odrzucone / bez potwierdzonego wsparcia
 
@@ -420,47 +474,86 @@ jeszcze włączony w targetcie Telink. `0x78000` jest jawnie odrzucone we wszyst
 
 ---
 
-## 7. Minimalna rekomendowana architektura i kolejność testów hostowych
+## 7. Kierunek, warunki wstępne i kolejność testów hostowych
 
-### 7.1 Rekomendacja (do decyzji przed implementacją)
+### 7.1 Stan architektury i rekomendacja
 
-**[H] Minimalny kierunek:** W1 — uncompressed sloty 0xAF w configu (bez zmian obrazu,
-flash layoutu i bez `0x78000`), kodowanie B5E3 jako trybów 0xAE z `passes=2`,
-`lut_slot[0]`/`lut_slot[1]` na rekordy faz, sekwencja odtwarzająca `init_white()` przez
-istniejące kroki komend i `LUT`/`LUT_SLICE`, host wysyła dwie ramki 21120 B z
-mapowaniem faz. Aktywacja `OD_CAP_DRIVE_WRITE` dopiero po testach hostowych i decyzji
-w sprawach otwartych. To nie jest jeszcze implementacja i nie zmienia żadnego pliku
-firmware w tym cyklu.
+**[F]** Dla pełnego zakresu `[15,30]` W1-A/W1-B (nieskompresowane) przekraczają 4096 B
+już na surowych rekordach: 8×535 = 4280 B lub 8×552 = 4416 B. W2 ma zmierzony payload
+raw deflate 1711/1882 B (8 rekordów), ale wymaga `OD_EPD_LUT_CACHE > 0`, którego target
+nie ma, a domyślny cache 2 (~2 KB) przekracza 720 B zapasu retention; nagłówki i rozmiar
+configu są niezmierzone. W3 wymaga tego samego cache/RAM i ma niezmierzony rozmiar
+configu bez waveformu i narzut inline.
 
-Warunki wstępne, które trzeba rozstrzygnąć przed kodowaniem:
-1. Sposób odwzorowania `0x50 = 0x37/0x97` per faza: sprawdzić obejście
-   „krok samej komendy + `LUT_SLICE` bajtu ze slotu” (bez zmiany protokołu) albo
-   zaprojektować małe rozszerzenie per-pass (analogiczne do `vsn1`).
-2. Semantyka okien temperatury: B5E3 `(min,max]` i wybór per faza kontra OpenDisplay
-   `[min,max]` i wybór raz na START; ustalić mapowanie pasm i zachowanie przy
-   15/20/25/30 °C oraz przy braku odczytu (`0x7F`).
-3. Reset/zasilanie między fazami: porównać z `panel_probe.c:146-160` i target
+**[N] Architektura pozostaje nierozstrzygnięta.** Wycofuję rekomendację W1 jako
+„minimalnej”: nie ma dowodu, że W1 mieści się w 4096 B dla pełnego zakresu, a lint
+`JD_BWRY` i mechanizm `0x50` per faza są nierozstrzygnięte. Nie należy wymyślać obejścia
+ani ogłaszać W1 gotowym do implementacji. Ograniczenie do `(15,30]` (6 rekordów,
+surowo 3210/3312 B) jest **świadomą zmianą obsługi temperatury**, a nie pełnym
+odwzorowaniem B5E3, i nadal nie ma pomiaru nagłówków/konfiguracji.
+
+### 7.2 Warunki wstępne do rozstrzygnięcia przed kodowaniem
+
+1. **Zakres temperatur i 15.00 °C:** pełny `[15,30]` z 8 rekordami nie mieści się
+   surowo w 4096 B dla W1-A/W1-B. Ograniczenie do `(15,30]` wyklucza dokładnie
+   15.00 °C (B5E3 wybiera wtedy deskryptor 3, okno `(9,15]`); to świadoma zmiana
+   zachowania, nie pełny port. Ustalić zachowanie dla 15.00 °C oraz dla
+   `TEMP_UNKNOWN` (`0x7F`): `od_epd_cfg_prepare_mode()` pomija sprawdzanie okna przy
+   `UNKNOWN` (`od_epd_cfg.c:1699-1701`), więc tryb zostanie przyjęty.
+2. **Kto wybiera tryb i skąd host zna temperaturę:** tryb 1/2/3 wskazuje host w
+   0x0085; `od_epd_cfg_prepare_mode()` tylko waliduje wskazany tryb i nie wybiera
+   automatycznie pasma. START czyta temperaturę **przed** `panel_up`
+   (`od_cmd_drive.c:227` vs `:290`), więc jest to poprzedni buforowany odczyt albo
+   `UNKNOWN` przy pierwszym uruchomieniu. Host musi jakoś znać temperaturę przed START
+   (np. z wcześniejszego ACK/odczytu — źródło do potwierdzenia). `SUBSTITUTE` do
+   mode-0 (single-pass invariant) **nie może** być traktowany jako poprawny fallback
+   dla dwufazowego B5E3; ustalić politykę `REJECT`/błąd zamiast mode-0.
+3. **`0x50 = 0x37/0x97` per faza:** W1-A nie dostarcza automatycznie bajtu fazy
+   (`panel_probe.c:243`); potrzebny konkretny mechanizm (osobny krok komendy +
+   `LUT_SLICE` albo rozszerzenie per-pass). W1-B może zmieścić bajt fazy w slocie
+   i użyć `LUT_SLICE`, ale podlega ryzyku rodziny `NONE` (punkt 5).
+4. **Lint `JD_BWRY`:** W1-A wymaga PASS `od_lut_lint(JD_BWRY, ...)` dla pierwszych
+   535 B każdego rekordu, z pełną strukturą bloków/wierszy/czasów i znaczników końca
+   (`od_epd_lut.c:65-129`), nie tylko długości 535 B (`:37-44`). Brak wyniku PASS
+   oznacza, że W1-A jest niepotwierdzony.
+5. **Konsekwencje rodziny `NONE` (W1-B):** `od_lut_never_send()` zwraca `false` dla
+   `OD_LUT_FAMILY_NONE` (`od_epd_lut.c:134-140`), więc W1-B omija strukturalny lint
+   i listę zakazanych komend; wymagany jest audyt wszystkich komend sekwencji i ich
+   parametrów przed użyciem. Nie twierdzić, że to automatycznie bezpieczne.
+6. **Konfiguracja i sloty:** dla W1 pełny zakres to 8 rekordów = 8 slotów (≤16), a nie
+   18; ograniczony `(15,30]` to 6 rekordów = 6 slotów. Tryby 1..N muszą wskazywać parę
+   slotów na pass (`lut_slot[0]`, `lut_slot[1]`), a mode-0 pozostaje single-pass.
+   Wymagany jest **pomiar** całego configu z nagłówkami 0xAF/0xAE/0xB1/0x20 i sekwencjami
+   w limicie 4096 B; rozmiar nagłówków jest niezmierzony.
+7. **W2/W3:** kompresja (payload 1882/1711 B dla 8 rekordów lub 1420/1291 B dla 6)
+   albo INLINE_LUT wymagają `OD_EPD_LUT_CACHE > 0`; target ma cache=0, a domyślny cache 2
+   (~2 KB w retention) przekracza 720 B zapasu. Potrzebna decyzja o rozmieszczeniu RAM
+   i pomiar configu; bez tego W2/W3 są nierozstrzygnięte, nie gotowe.
+8. **Reset/zasilanie między fazami:** porównać z `panel_probe.c:146-160` i target
    `bus_reset()`/`panel_power_up()`; nie potwierdzono zgodności.
-4. Zmierzenie rzeczywistego rozmiaru configu z 6 rekordami (3 pasma × 2 fazy) i
-   nagłówkami 0xAF/0xAE/0xB1/0x20 w limicie 4096 B; jeśli brak miejsca — decyzja
-   między kompresją (W2, wymaga RAM) a innym rozwiązaniem.
-5. Potwierdzenie pochodzenia waveformu (J663 nie jest potwierdzonym dawcą dla 437Q-N).
+9. **Pochodzenie waveformu:** J663 nie jest potwierdzonym dawcą dla 437Q-N.
 
-### 7.2 Kolejność przyszłych testów hostowych (jeszcze nie implementowane)
+### 7.3 Kolejność przyszłych testów hostowych (jeszcze nie implementowane)
 
 1. **Parser i deskryptory B5E3:** nagłówek 392 B, CRC16 `0xB5E3`, 9 wypełnionych okien,
    zero w 9..14, kolizja 15..19 z rekordem (test na dokładnych offsetach), pola
    `length/address` dla obu faz, walidacja `length==552`, granice adresów
    `[0x78188, 0x7B000-552]`, pola kontrolne rekordu (`535..538`, `546..547`), stały
    ogon 17 B.
-2. **Temperatura i wybór:** progi 15.00/20.00/25.00/30.00 °C (który deskryptor),
-   zakres 15–30 °C, brak odczytu, okna OpenDisplay `[min,max]` vs `(min,max]`, polityki
-   `REJECT`/`SUBSTITUTE`/`ADVISORY`, zachowanie `0x7F`.
-3. **Mapowanie rekordu i sekwencji:** 535 B → slot / 552 B → slot (rodzina `NONE`),
-   kolejność komend względem `init_white()` (`0x4d`, `0xae`, `0xbd`, `0xb0`, `0xad`,
-   `0xb6`, `0xba`, `0x01/0x07`, `0x03`, `0x06`, `0x30`, `0x50`, `0xf0`, `0x61`,
-   `0x65`, `0x82`, `0xe3`, `0xe7`, `0xe9`, `0x20`), offsety `LUT_SLICE`, granulacja
-   `LUT` (64 B, `od_epd.c:37,709-731`), test obejścia `0x50` przez `LUT_SLICE`.
+2. **Temperatura i wybór:** 15.00 °C → deskryptor 3 (okno `(9,15]`); 16..20 → 4;
+   21..25 → 5; 26..30 → 6; 30.00 °C → 6; poniżej 15 i powyżej 30 odrzucane przez
+   bramkę (`panel_probe.c:311-313`). Zakres `(15,30]` wyklucza 15.00 °C. Testować
+   `TEMP_UNKNOWN` `0x7F`, polityki `REJECT`/`SUBSTITUTE`/`ADVISORY` i to, że
+   `SUBSTITUTE` do mode-0 nie jest użyty jako fallback dla dwufazowego B5E3.
+3. **Mapowanie rekordu i sekwencji:** W1-A 535 B → slot `JD_BWRY` z testem
+   `od_lut_lint`; W1-B 552/553 B → slot `NONE` z audytem komend; kolejność komend
+   względem `init_white()` (`0x4d`, `0xae`, `0xbd`, `0xb0`, `0xad`, `0xb6`, `0xba`,
+   `0x01/0x07`, `0x03`, `0x06`, `0x30`, `0x50`, `0xf0`, `0x61`, `0x65`, `0x82`,
+   `0xe3`, `0xe7`, `0xe9`, `0x20`); `0x20` używa `wave[0..534]`, `0x06` używa
+   `wave[539..545]` (7 B), `0x65` używa `wave[548..551]` (4 B), `0x30` używa
+   `wave[6]`, `0x82` używa `wave[5] ^ 0x80`; `0x50` to `0x37`/`0x97` per faza
+   (`panel_probe.c:225-251`); granulacja `LUT` (64 B, `od_epd.c:37,709-731`), test
+   mechanizmu `0x50` przez `LUT_SLICE`.
 4. **Mapowanie pikseli:** tabela faz 0/1 z `make_plane_byte()` (`{1,1,3,2}` vs
    `{1,0,1,1}` dla wejść 0..3), 480×176 2 bpp → 21120 B/pass, 42240 B/2 passy,
    porównanie strumienia bajtów z `panel_probe.c` dla tej samej ramki wejściowej.
@@ -468,24 +561,40 @@ Warunki wstępne, które trzeba rozstrzygnąć przed kodowaniem:
    porcja przez granicę (część w passie 0, część w passie 1); END po ostatniej ramce;
    kompresowany strumień z `uncompressed_size=42240` (+ prefix); błąd `finish()` na
    granicy przerywa transfer i nie otwiera następnego passu; brak bufora ramki.
-6. **Błędne wejścia i odmowy:** zły nagłówek/CRC, złe długości, skrócony/za długi
-   strumień, brak markera obrazu, zły slot `lut_slot`, `LUT_SLICE` poza zakresem,
-   nieznana rodzina/lint, INLINE_LUT przy `OD_EPD_LUT_CACHE=0`
-   (`UNSUPPORTED`), START zbyt duży dla configu, kody NACK `0x03/0x04/0x06/0x07/0x08`,
-   brak routingu `0x85` na obecnym targetcie.
-7. **Dopiero po przejściu 1–6:** decyzja o włączeniu `OD_CAP_DRIVE_WRITE` w
-   `targets/telink-tlsr/CMakeLists.txt` i wygenerowaniu hostowego configu; potem build
-   i weryfikacja mapy/rozmiaru; bez żadnych operacji na fizycznej etykiecie.
+6. **Błędne wejścia, rozmiar configu i odmowy:** zły nagłówek/CRC, złe długości,
+   skrócony/za długi strumień, brak markera obrazu, zły slot `lut_slot`, `LUT_SLICE`
+   poza zakresem, nieznana rodzina/lint, INLINE_LUT przy `OD_EPD_LUT_CACHE=0`
+   (`UNSUPPORTED`), wygenerowany config 8-rekordowy (pełny) i 6-rekordowy (ograniczony)
+   zmierzony względem 4096 B (oba z nagłówkami i sekwencjami), START zbyt duży dla
+   configu, kody NACK `0x03/0x04/0x06/0x07/0x08`, brak routingu `0x85` na obecnym
+   targetcie.
+7. **Dopiero po przejściu 1–6 i rozstrzygnięciu 7.2:** decyzja o włączeniu
+   `OD_CAP_DRIVE_WRITE` w `targets/telink-tlsr/CMakeLists.txt` i wygenerowaniu
+   hostowego configu; potem build i weryfikacja mapy/rozmiaru; bez żadnych operacji na
+   fizycznej etykiecie.
 
-### 7.3 Nierozstrzygnięte ryzyka
+### 7.4 Nierozstrzygnięte ryzyka
 
 - Brak potwierdzenia, że przebieg z `panel_probe.c` odtwarza się na konkretnej szybie
   437Q-N z B5E3 (J663 niepotwierdzony).
 - Rozbieżność liczby deskryptorów (pętla 20 vs nagłówek 392 B i nakładanie 15..19).
-- Różnica semantyki progów temperaturowych i brak wyboru per faza w OpenDisplay.
+- Pełny zakres `[15,30]` = 8 rekordów: 8×552 = 4416 B lub 8×535 = 4280 B surowo,
+  czyli **>4096 B przed nagłówkami**; W1 uncompressed nie mieści się dla pełnego
+  zakresu. Ograniczenie `(15,30]` = 6 rekordów (3312/3210 B surowo) to zmiana obsługi
+  15.00 °C, a nagłówki/rozmiar configu są niezmierzone.
+- Kompresja W2: zmierzony payload 1882/1711 B (8 rec.) i 1420/1291 B (6 rec.) nie
+  obejmuje nagłówków; W2/W3 wymagają cache > 0, a target ma cache=0 i tylko 720 B
+  zapasu retention — bez rozmieszczenia RAM i pomiaru configu nie ma rozwiązania.
+- Brak PASS `od_lut_lint(JD_BWRY, ...)` dla pierwszych 535 B; bez tego W1-A
+  niepotwierdzony. Rodzina `NONE` w W1-B omija lint i listę zakazanych komend
+  (`od_lut_never_send()`), więc wymaga audytu komend.
+- `0x50` per faza nierozstrzygnięte w W1-A; W1-B może przechować bajt fazy, ale z
+  ryzykiem rodziny `NONE`.
+- Wybór trybu przez hosta, źródło temperatury przed START, zachowanie 15.00 °C i
+  `TEMP_UNKNOWN`; `SUBSTITUTE` do mode-0 (single-pass) nie jest poprawnym fallbackiem
+  dla dwufazowego B5E3. Mode-0 pozostaje single-pass; tryby 1..N wskazują pary slotów.
+- 18 rekordów nie mieści się w 16 slotach; 8 slotów (pełny) lub 6 (ograniczony)
+  mieści się w limicie slotów.
 - Różnica resetu/zasilania per faza między probe a targetem.
-- Budżet configu (4096 B) dla 6 rekordów i nagłówków niezmierzony; 18 rekordów nie
-  mieści się w 16 slotach.
-- Retention: 720 B zapasu; cache LUT wymaga zmiany rozmieszczenia RAM.
 - `0x0085` nie jest routowane na Telink do czasu świadomej aktywacji; brak zmian
   w tym dokumencie.
