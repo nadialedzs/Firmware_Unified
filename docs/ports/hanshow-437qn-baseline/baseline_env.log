@@ -1,0 +1,19 @@
+=== environment
+Linux DESKTOP-L8N7ER2 6.18.33.2-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Thu Jun 18 21:54:43 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+bash: 5.2.21(1)-release
+cmake version 3.28.3
+GNU Make 4.3
+Python 3.12.3
+TC32: tc32-elf-gcc (Telink TC32 version 2.0 build) 4.5.1.tc32-elf-1.5
+TC32 tarball tc32_gcc_v2.0.tar.bz2 sha256: 33b854be3e3db3dba4b4dacdda2cd4ea1c94dfd4d562864a095956de7991b430 (verified at download)
+SDK: telink-semi/tc_ble_single_sdk tag V3.4.3.0_Patch_0002 (commit b91ac0f8365e8e5864bc50429d89073ec3485a15)
+patches applied: patch_0001_20260509, patch_0002_20260630
+2c92a8ef8d754648ce8d1213a19e96ca688c2d633ddf69d9a73f65e52ca2dac3  /opt/telink_sdk/tc_ble_single_sdk/proj_lib/liblt_825x.a
+8b298c783fcd511325572b142ab9c49583718d9a41f940e784d2da326348bdf4  /opt/telink_sdk/tc_ble_single_sdk/proj_lib/liblt_general_stack.a
+=== repository
+11ba5ee5a56ea1fa88b410d681546a3da47cd1cd
+feature/hanshow-437qn
+=== build

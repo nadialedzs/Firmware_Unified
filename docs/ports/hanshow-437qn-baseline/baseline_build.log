@@ -1,0 +1,188 @@
+<stdin>:4:62: warning: declaration does not declare anything
+[  1%] Building C object CMakeFiles/od_tlsr_probe.dir/src/probe/od_tlsr_probe.c.obj
+[  2%] Building C object CMakeFiles/od_tlsr_probe.dir/src/od_tlsr_install.c.obj
+[  4%] Building C object CMakeFiles/od_tlsr_probe.dir/src/od_tlsr_ota.c.obj
+[  3%] Building C object CMakeFiles/od_tlsr_probe.dir/src/od_tlsr_fifo.c.obj
+[  4%] Building C object CMakeFiles/od_tlsr_probe.dir/src/od_tlsr_flash.c.obj
+[  4%] Building C object CMakeFiles/od_tlsr_probe.dir/root/work/Firmware_Unified/shared/core/od_config_store.c.obj
+[  5%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/application/app/usbcdc.c.obj
+[  5%] Building C object CMakeFiles/od_tlsr_probe.dir/libc/od_libc.c.obj
+[  5%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_ble_claim_storage.c.obj
+[  5%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_ble_claim_service.c.obj
+[  6%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/application/app/usbaud.c.obj
+[  7%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_ble_claim_runtime.c.obj
+[  8%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_ble_claim.c.obj
+[  9%] Building C object CMakeFiles/od_tlsr_probe.dir/libc/od_rt.c.obj
+[ 10%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_claim_crypto.c.obj
+[ 10%] Built target od_tlsr_od_build_id
+[ 10%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_claim_random.c.obj
+[ 11%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/third_party/bearssl/src/codec/ccopy.c.obj
+[ 12%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/application/app/usbkb.c.obj
+32be.c.obj
+[ 13%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/third_party/bearssl/src/codec/enc32be.c.obj
+[ 14%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/third_party/bearssl/src/hash/sha2small.c.obj
+[ 15%] Building C object CMakeFiles/od_tlsr.dir/src/main.c.obj
+[ 16%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/application/app/usbmouse.c.obj
+[ 17%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/third_party/bearssl/src/mac/hmac.c.obj
+[ 17%] Building C object CMakeFiles/od_tlsr.dir/src/od_tlsr_ble.c.obj
+[ 17%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/third_party/bearssl/src/kdf/hkdf.c.obj
+[ 17%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/application/audio/adpcm.c.obj
+[ 18%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/application/audio/gl_audio.c.obj
+[ 18%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/application/audio/tl_audio.c.obj
+[ 19%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_boot_payload.c.obj
+[ 20%] Building C object CMakeFiles/od_tlsr.dir/src/od_tlsr_cmd.c.obj
+[ 21%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_color.c.obj
+[ 22%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/application/keyboard/keyboard.c.obj
+[ 23%] Building C object CMakeFiles/od_tlsr.dir/src/od_tlsr_seams.c.obj
+[ 23%] Building C object CMakeFiles/od_tlsr.dir/src/od_tlsr_display.c.obj
+[ 23%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_config_asm.c.obj
+[ 24%] Building C object CMakeFiles/od_tlsr.dir/src/od_tlsr_hal.c.obj
+[ 26%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_config_tlv.c.obj
+[ 26%] Building C object CMakeFiles/od_tlsr.dir/src/od_tlsr_flash.c.obj
+[ 27%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_advert.c.obj
+[ 28%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/application/print/putchar.c.obj
+[ 28%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_config.c.obj
+[ 29%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_config_log.c.obj
+[ 29%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_deep_sleep.c.obj
+[ 29%] Built target od_tlsr_probe
+[ 29%] Building C object CMakeFiles/od_tlsr.dir/src/od_tlsr_store.c.obj
+[ 30%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_health.c.obj
+[ 31%] Building C object CMakeFiles/od_tlsr.dir/src/od_tlsr_crypto.c.obj
+ngle_sdk/application/print/u_printf.c.obj
+[ 32%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_zlib_inflate.c.obj
+[ 33%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/application/usbstd/usb.c.obj
+[ 33%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_config_store.c.obj
+[ 34%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_sec2_kdf.c.obj
+[ 35%] Building C object CMakeFiles/od_tlsr.dir/src/od_tlsr_crypto_hw.c.obj
+[ 36%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_sec2_p256.c.obj
+[ 36%] Building C object CMakeFiles/od_tlsr.dir/src/od_tlsr_p256.c.obj
+[ 36%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_txq.c.obj
+[ 37%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/application/usbstd/usbdesc.c.obj
+[ 38%] Building C object CMakeFiles/od_tlsr.dir/src/od_tlsr_spake2.c.obj
+[ 38%] Building ASM object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/boot/B85/cstartup_825x.S.obj
+[ 39%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_sec2.c.obj
+[ 40%] Building ASM object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/common/div_mod.S.obj
+[ 41%] Building C object CMakeFiles/od_tlsr.dir/src/od_tlsr_ota.c.obj
+[ 42%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_sec2_rec.c.obj
+[ 43%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/common/sdk_version.c.obj
+[ 43%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_cfg_policy.c.obj
+[ 43%] Building C object CMakeFiles/od_tlsr.dir/src/od_tlsr_install.c.obj
+[ 44%] Building C object CMakeFiles/od_tlsr.dir/src/od_tlsr_fifo.c.obj
+[ 45%] Building C object CMakeFiles/od_tlsr.dir/libc/od_libc.c.obj
+[ 45%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/common/string.c.obj
+[ 46%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_slideshow_sources.c.obj
+[ 46%] Building C object CMakeFiles/od_tlsr.dir/libc/od_rt.c.obj
+[ 47%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/common/utility.c.obj
+[ 48%] Building C object CMakeFiles/od_tlsr.dir/root/work/Firmware_Unified/third_party/qrcode/qrcode.c.obj
+[ 49%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/adc.c.obj
+[ 49%] Building C object CMakeFiles/od_tlsr.dir/od_build_id.c.obj
+[ 50%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_claim_mode.c.obj
+[ 50%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/aes.c.obj
+[ 51%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/analog.c.obj
+[ 51%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_factory_reset.c.obj
+[ 52%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_store_reset.c.obj
+[ 53%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/audio.c.obj
+[ 53%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/bsp.c.obj
+[ 54%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_sec2_hooks.c.obj
+[ 54%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_boot_key.c.obj
+[ 55%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_reply.c.obj
+j
+[ 57%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_gate.c.obj
+[ 57%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_config_read.c.obj
+[ 58%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_cmd.c.obj
+[ 58%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_dispatch.c.obj
+[ 59%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_core.c.obj
+[ 60%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_zlib_pump.c.obj
+[ 61%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/driver_ext/ext_calibration.c.obj
+[ 61%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/driver_ext/ext_misc.c.obj
+[ 62%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_xfer_direct.c.obj
+[ 64%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/driver_ext/rf_pa.c.obj
+[ 64%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/driver_ext/software_uart.c.obj
+[ 63%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_xfer_partial.c.obj
+[ 65%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/flash.c.obj
+[ 66%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/flash/flash_common.c.obj
+[ 66%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_pipe.c.obj
+[ 66%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/flash/flash_mid0113325e.c.obj
+[ 67%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_nfc.c.obj
+[ 68%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/flash/flash_mid0114325e.c.obj
+[ 69%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_cmd_ident.c.obj
+[ 70%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/flash/flash_mid011460c8.c.obj
+[ 70%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_advert_state.c.obj
+[ 70%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/flash/flash_mid1060c8.c.obj
+[ 71%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/flash/flash_mid13325e.c.obj
+[ 72%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/flash/flash_mid134051.c.obj
+[ 73%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_epd.c.obj
+[ 74%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_cfg_index.c.obj
+[ 74%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/flash/flash_mid136085.c.obj
+[ 74%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_epd_lut.c.obj
+[ 75%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/flash/flash_mid1360c8.c.obj
+[ 76%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/flash/flash_mid1360eb.c.obj
+/root/work/Firmware_Unified/shared/core/od_cfg_index.c: In function 'build_index':
+/root/work/Firmware_Unified/shared/core/od_cfg_index.c:373:12: warning: missing braces around initializer[ 76%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/flash/flash_mid14325e.c.obj
+
+/root/work/Firmware_Unified/shared/core/od_cfg_index.c:373:12: warning: (near initialization for 'source.payload')[ 79%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_cmd_drive.c.obj
+[ 77%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_drive_rect.c.obj
+[ 78%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/flash/flash_mid1460c8.c.obj
+
+/root/work/Firmware_Unified/shared/core/od_cfg_index.c: In function 'od_cfg_gray4_code_map':
+/root/work/Firmware_Unified/shared/core/od_cfg_index.c:604:18: warning: missing braces around initializer
+/root/work/Firmware_Unified/shared/core/od_cfg_index.c:604:18: warning: (near initialization for 'source.payload')
+/root/work/Firmware_Unified/shared/core/od_cfg_index.c: In function 'od_cfg_frame_identity_bytes':
+/root/work/Firmware_Unified/shared/core/od_cfg_index.c:632:18: warning: missing braces around initializer
+/root/work/Firmware_Unified/shared/core/od_cfg_index.c:632:18: warning: (near initialization for 'source.payload')
+/root/work/Firmware_Unified/shared/core/od_cfg_index.c: In function 'od_cfg_frame_evidence':
+/root/work/Firmware_Unified/shared/core/od_cfg_index.c:716:12: warning: missing braces around initializer
+/root/work/Firmware_Unified/shared/core/od_cfg_index.c:716:12: warning: (near initialization for 'source.payload')
+[ 80%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/gpio.c.obj
+/root/work/Firmware_Unified/shared/core/od_cfg_index.c:717:5: warning: missing braces around initializer
+/root/work/Firmware_Unified/shared/core/od_cfg_index.c:717:5: warning: (near initialization for 'index.entries')
+[ 80%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_epd_cfg.c.obj
+[ 81%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_boot_screen.c.obj
+[ 81%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/i2c.c.obj
+[ 82%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/lpc.c.obj
+[ 83%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/qdec.c.obj
+[ 83%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/s7816.c.obj
+[ 84%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/spi.c.obj
+[ 85%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_display.c.obj
+[ 85%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_cmd_spi_raw.c.obj
+[ 86%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_log.c.obj
+[ 86%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_ble_claim_epd.c.obj
+[ 87%] Building C object CMakeFiles/od_shared.dir/root/work/Firmware_Unified/shared/core/od_ble_claim_binding.c.obj
+[ 87%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/timer.c.obj
+[ 87%] Built target od_tlsr
+[ 88%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/usbhw.c.obj
+[ 89%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/uart.c.obj
+[ 89%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/drivers/B85/watchdog.c.obj
+[ 90%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/vendor/common/app_common.c.obj
+[ 91%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/vendor/common/battery_check.c.obj
+[ 91%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/vendor/common/app_buffer.c.obj
+[ 92%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/vendor/common/ble_flash.c.obj
+[ 93%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/vendor/common/blt_fw_sign.c.obj
+[ 93%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/vendor/common/blt_led.c.obj
+[ 94%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/vendor/common/blt_soft_timer.c.obj
+[ 95%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/vendor/common/custom_pair.c.obj
+[ 94%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/vendor/common/flash_fw_check.c.obj
+[ 97%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/vendor/common/flash_prot.c.obj
+[ 96%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/vendor/common/simple_sdp.c.obj
+[ 98%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/vendor/common/tlkapi_debug.c.obj
+[ 97%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/vendor/common/sync_word_check.c.obj
+[ 99%] Building C object CMakeFiles/tlsr_sdk.dir/opt/telink_sdk/tc_ble_single_sdk/vendor/common/user_config.c.obj
+[ 99%] Built target tlsr_sdk
+[100%] Linking C executable opendisplay_tlsr_probe.elf
+opendisplay_tlsr_probe.bin: 45156 bytes sealed (139164 below the cap)
+install routine RAM-resident: copy_sector, flash_mspi_read_ram, flash_mspi_write_ram, flash_send_addr, flash_send_cmd, flash_wait_done, install_sector, od_tlsr_install, sector_matches, sleep_us within [0x0, 0x2b30)
+link-layer FIFOs: blt_rxfifo_b 512 B, blt_txfifo_b 640 B, blt_rxfifo 12 B, blt_txfifo 12 B
+   text	   data	    bss	    dec	    hex	filename
+  42776	   2328	   2720	  47824	   bad0	opendisplay_tlsr_probe.elf
+[100%] Built target opendisplay_tlsr_probe.elf
+[100%] Built target od_shared
+[100%] Linking C executable opendisplay_tlsr.elf
+opendisplay_tlsr.bin: 180820 bytes sealed (1452 below the cap)
+install routine RAM-resident: copy_sector, flash_mspi_read_ram, flash_mspi_write_ram, flash_send_addr, flash_send_cmd, flash_wait_done, install_sector, od_tlsr_install, sector_matches, sleep_us within [0x0, 0x2f20)
+link-layer FIFOs: blt_rxfifo_b 512 B, blt_txfifo_b 640 B, blt_rxfifo 12 B, blt_txfifo 12 B
+   text	   data	    bss	    dec	    hex	filename
+ 160584	  20016	    768	 181368	  2c478	opendisplay_tlsr.elf
+[100%] Built target opendisplay_tlsr.elf
+/root/work/Firmware_Unified/targets/telink-tlsr/build/opendisplay_tlsr.bin: ok
+/root/work/Firmware_Unified/targets/telink-tlsr/build/opendisplay_tlsr_probe.bin: ok
+BUILD_EXIT=0

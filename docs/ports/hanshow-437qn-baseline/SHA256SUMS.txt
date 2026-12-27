@@ -1,0 +1,4 @@
+6b82d9aa7f9749ae685b8bd0de94180a1f9ac1039b7c7a91ef72af68784bd609 *docs/ports/hanshow-437qn-baseline/baseline_artifacts.log
+9aebcce8c02ada9f900b75a24ace29a7d96b3ab53e8463d858c0e8007c3e2fbd *docs/ports/hanshow-437qn-baseline/baseline_build.log
+302ded9ae0c614365d3f92b0b8584207f2a7a6a45338d32ae44e9f526c8d8b94 *docs/ports/hanshow-437qn-baseline/baseline_env.log
+78fe35994ce3d5a0beab9c0965f8a957ec95d2ca692f2c4879dc88453c902426 *docs/ports/hanshow-437qn-baseline/opendisplay_tlsr.elf.map
