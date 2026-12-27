@@ -168,7 +168,16 @@ typedef struct {
     uint8_t  lens[288 + 32];
 } inf_t;
 
-static inf_t s_inf;
+/* On Telink the inflater, LUT cache and sequence-inflate buffer are scratch, not state that
+ * must survive deep sleep. Put them in .data_no_init so they do not consume the 32 KB retention
+ * bank (which has only ~720 B spare on this target). All are initialised on use. */
+#if defined(__tc32__)
+#define OD_EPD_SCRATCH_SECTION __attribute__((section(".data_no_init")))
+#else
+#define OD_EPD_SCRATCH_SECTION
+#endif
+
+static inf_t s_inf OD_EPD_SCRATCH_SECTION;
 
 static int next_byte(inf_t *s)
 {
@@ -476,7 +485,7 @@ bool od_lut_validate_deflate(od_lut_reader_t rd, void *ctx, uint16_t in_len, uin
 
 /* --- cache -------------------------------------------------------------------------------- */
 
-static od_lut_cache_entry_t s_cache[OD_EPD_LUT_CACHE];
+static od_lut_cache_entry_t s_cache[OD_EPD_LUT_CACHE] OD_EPD_SCRATCH_SECTION;
 static uint8_t s_cache_next;
 
 od_lut_cache_entry_t *od_lut_cache_find(uint8_t instance, uint8_t slot, bool want_inline,

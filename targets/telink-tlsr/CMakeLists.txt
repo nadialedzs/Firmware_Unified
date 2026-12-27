@@ -76,7 +76,7 @@ set(OD_PROFILE_TELINK
     OD_STORE_SD_EXCLUDED=1
     OD_CAP_IMGSTORE=0
     OD_CAP_ACTION=0
-    OD_CAP_DRIVE_WRITE=0
+    OD_CAP_DRIVE_WRITE=1
     OD_CAP_SPI_RAW=${OD_TLSR_SPI_RAW}
     OD_CAP_SPI_RAW_GPIO=${OD_TLSR_SPI_RAW}
     OD_CAP_READ_IDENT=1
@@ -91,7 +91,7 @@ set(OD_PROFILE_TELINK
     OD_CLAIM_TARGET_PANEL=1
     OD_CLAIM_SETTLE_MS=930u
     OD_EPD_WITH_WINDOW=0
-    OD_EPD_LUT_CACHE=0
+    OD_EPD_LUT_CACHE=2
     # The scale-2 and -3 boot logos are chosen only under 30 % of a 500+ px logical width;
     # these tags' glass is 200 px, so only scale 1 can ever be drawn (17.6 KB of flash saved).
     OD_BOOT_LOGO_SIZES=1)
@@ -178,11 +178,50 @@ target_compile_options(od_shared PRIVATE ${TC32_CFLAGS} ${OD_FORCE_INCLUDE} -Wal
 if(OD_CAP_BLE_CLAIM_V2)
   target_sources(od_shared PRIVATE ${OD_CLAIM_PANEL_SOURCES})
   # Raw SPI plus claiming needs the smaller boot renderer. Suppress the
-  # TC32 switch helpers there and retain -O2 elsewhere (libc/od_rt.c).
+  # TC32 switch helpers there; target-side hot code (libc/od_rt.c) keeps -O2.
   target_compile_options(od_shared PRIVATE -fno-inline-small-functions)
   set_source_files_properties(${OD_SHARED_SOURCES_APP_BOOT}
       PROPERTIES COMPILE_OPTIONS "-Os;-fno-jump-tables")
 endif()
+# 0x0085 drive support (multi-pass, compressed LUT cache, sequence inflater and the legacy
+# upload/config paths it shares) must fit the 182272-byte sealed-image cap. Size-optimise
+# the config/display/transfer control code; crypto, radio and target-side hot code keep -O2.
+set_source_files_properties(
+    ${OD_SHARED_DIR}/core/od_cmd_drive.c
+    ${OD_SHARED_DIR}/core/od_display.c
+    ${OD_SHARED_DIR}/core/od_epd.c
+    ${OD_SHARED_DIR}/core/od_epd_cfg.c
+    ${OD_SHARED_DIR}/core/od_epd_lut.c
+    ${OD_SHARED_DIR}/core/od_xfer.c
+    ${OD_SHARED_DIR}/core/od_xfer_direct.c
+    ${OD_SHARED_DIR}/core/od_xfer_partial.c
+    ${OD_SHARED_DIR}/core/od_pipe.c
+    ${OD_SHARED_DIR}/core/od_cmd_spi_raw.c
+    ${OD_SHARED_DIR}/core/od_cfg_index.c
+    ${OD_SHARED_DIR}/core/od_drive_rect.c
+    ${OD_SHARED_DIR}/core/od_config.c
+    ${OD_SHARED_DIR}/core/od_config_read.c
+    ${OD_SHARED_DIR}/core/od_config_store.c
+    ${OD_SHARED_DIR}/core/od_config_tlv.c
+    ${OD_SHARED_DIR}/core/od_cmd_ident.c
+    ${OD_SHARED_DIR}/core/od_advert_state.c
+    ${OD_SHARED_DIR}/core/od_zlib_pump.c
+    ${OD_SHARED_DIR}/core/od_color.c
+    ${OD_SHARED_DIR}/core/od_config_asm.c
+    ${OD_SHARED_DIR}/core/od_config_log.c
+    ${OD_SHARED_DIR}/core/od_boot_payload.c
+    ${OD_SHARED_DIR}/core/od_deep_sleep.c
+    ${OD_SHARED_DIR}/core/od_health.c
+    ${OD_SHARED_DIR}/core/od_zlib_inflate.c
+    ${OD_SHARED_DIR}/core/od_advert.c
+    ${OD_SHARED_DIR}/core/od_cmd.c
+    ${OD_SHARED_DIR}/core/od_core.c
+    ${OD_SHARED_DIR}/core/od_dispatch.c
+    ${OD_SHARED_DIR}/core/od_gate.c
+    ${OD_SHARED_DIR}/core/od_reply.c
+    ${OD_SHARED_DIR}/core/od_factory_reset.c
+    ${OD_SHARED_DIR}/core/od_store_reset.c
+    PROPERTIES COMPILE_OPTIONS "-Os;-fno-jump-tables")
 
 add_library(od_tlsr OBJECT ${OD_TLSR_TARGET_SOURCES})
 od_ble_claim_profile(od_tlsr)

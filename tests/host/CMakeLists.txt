@@ -1216,6 +1216,17 @@ add_test(NAME drive_pin_check COMMAND od_drive_pin_check_test)
 add_executable(od_epd_lut_test epd_lut_test.c ../../shared/core/od_epd_lut.c)
 target_include_directories(od_epd_lut_test PRIVATE ../../shared/core ${CMAKE_CURRENT_LIST_DIR})
 add_test(NAME epd_lut COMMAND od_epd_lut_test)
+
+# hanshow_437qn: the generated B5E3 OpenDisplay config over the real od_epd_cfg/od_epd path.
+add_executable(od_hanshow_437qn_test hanshow_437qn_test.c
+    ../../shared/core/od_cfg_index.c
+    ../../shared/core/od_epd_cfg.c
+    ../../shared/core/od_epd.c
+    ../../shared/core/od_epd_lut.c
+    od_log_test_stub.c)
+target_include_directories(od_hanshow_437qn_test PRIVATE ../../shared/core ${CMAKE_CURRENT_LIST_DIR})
+target_link_libraries(od_hanshow_437qn_test od_shared)
+add_test(NAME hanshow_437qn COMMAND od_hanshow_437qn_test)
 add_test(NAME check_modes COMMAND bash ${CMAKE_CURRENT_LIST_DIR}/test_check_modes.sh
          ${CMAKE_CURRENT_BINARY_DIR})
 find_package(Python3 COMPONENTS Interpreter)

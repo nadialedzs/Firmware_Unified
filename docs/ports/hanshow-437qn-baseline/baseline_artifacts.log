@@ -1,0 +1,7 @@
+-rw-r--r-- 1 root root 180820 Dec 27 18:18 targets/telink-tlsr/build/opendisplay_tlsr.bin
+-rwxr-xr-x 1 root root 381822 Dec 27 18:18 targets/telink-tlsr/build/opendisplay_tlsr.elf
+-rw-r--r-- 1 root root 633867 Dec 27 18:18 targets/telink-tlsr/build/opendisplay_tlsr.elf.map
+-rw-r--r-- 1 root root  45156 Dec 27 18:18 targets/telink-tlsr/build/opendisplay_tlsr_probe.bin
+37a8b05c46d1f5ee4563ed3ff125d25dce6316daf107030698deabb4b09215cb  targets/telink-tlsr/build/opendisplay_tlsr.bin
+99ebbb8586f7dc003ebab1ed88d57b2af778e9b23361e8af2718b6e4db1c30ac  targets/telink-tlsr/build/opendisplay_tlsr_probe.bin
+43603138426b5862efc32056a2ce5288efd992509ae1a856d598ed20f786068c  targets/telink-tlsr/build/opendisplay_tlsr.elf
