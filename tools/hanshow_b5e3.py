@@ -300,3 +300,301 @@ def make_frame(image: bytes, phase: int) -> bytes:
 def make_frames(image: bytes) -> Tuple[bytes, bytes]:
     """Return the phase-0 and phase-1 frames for one 21120-byte input image."""
     return make_frame(image, 0), make_frame(image, 1)
+
+
+# ---------------------------------------------------------------------------
+# OpenDisplay config generation (0xAE / 0xAF drive packets, 0x0085 multi-pass)
+
+OPEN_DISPLAY_CONFIG_VERSION = 1
+CONFIG_MAX_SIZE = 4096
+BF1 = 0xFF  # 0xB1 tail v1 (lda panel tail: only lut_family and timeout_s are device fields)
+LUT_SLOT_MAX = 16
+MODE_SEQ_COMPRESSED = 0x8000
+LUT_SLOT_COMPRESSED = 0x80
+# Telink pin encoding: group * 8 + bit.
+PINS = {
+    "busy": 1,   # PA1
+    "pwr": 13,   # PB5 (active low)
+    "data": 14,  # PB6
+    "dc": 15,    # PB7
+    "cs": 26,    # PD2
+    "reset": 28, # PD4
+    "clk": 31,   # PD7
+}
+TEMP_POLICY_ADVISORY = 0
+TEMP_POLICY_SUBSTITUTE = 1
+TEMP_POLICY_REJECT = 2
+PANEL_IC_UNDEFINED = 0
+DISPLAY_TECH_E_PAPER = 1
+COLOR_SCHEME_BWRY = 3
+TRANSMISSION_MODE_DIRECT_WRITE = 1 << 3
+
+
+def _crc16(data: bytes) -> int:
+    return binascii.crc_hqx(data, 0xFFFF)
+
+
+def _deflate_raw(data: bytes) -> bytes:
+    import zlib
+
+    co = zlib.compressobj(9, zlib.DEFLATED, -10, 9)
+    out = co.compress(data) + co.flush()
+    assert zlib.decompress(out, -10) == data
+    return out
+
+
+def _seq_cmd(cmd: int, *data: int) -> bytes:
+    payload = bytes(data)
+    if len(payload) > 254:
+        raise ValueError("drive step too long")
+    return bytes((1 + len(payload), cmd)) + payload
+
+
+def _seq_escape(*args: int) -> bytes:
+    return bytes((0, *args))
+
+
+def _seq_lut_slice(offset: int, length: int) -> bytes:
+    return _seq_escape(0x0B, offset & 0xFF, offset >> 8, length & 0xFF, length >> 8)
+
+
+def make_drive_sequence() -> bytes:
+    """One pass sequence: panel_probe.c init_white + draw_frame, no temperature.
+
+    The two phase-dependent bytes (0x50 = 0x37/0x97 and 0x82 = wave[5] ^ 0x80)
+    are read from slot offsets 552 and 553 with LUT_SLICE; the slot is selected
+    per pass by 0xAE.lut_slot[]. Offsets 0..551 are the 552-byte B5E3 record.
+    """
+    out = bytearray()
+
+    def cmd(c: int, *data: int) -> None:
+        out.extend(_seq_cmd(c, *data))
+
+    def slice_(off: int, length: int) -> None:
+        out.extend(_seq_lut_slice(off, length))
+
+    def busy() -> None:
+        out.extend(_seq_escape(0x01))
+
+    cmd(0x4D, 0x78)
+    cmd(0xAE, 0xAF)
+    cmd(0xBD, 0x80)
+    cmd(0xB0, 0x13)
+    cmd(0xAD, 0x17)
+    cmd(0xB6, 0x0F)
+    cmd(0xBA, 0x2A)
+    cmd(0x00, 0x07, 0xA8)
+    cmd(0x01, 0x07)
+    slice_(0, 5)
+    cmd(0x03, 0x10, 0x54, 0x44)
+    cmd(0x06)
+    slice_(539, 7)
+    cmd(0x30)
+    slice_(6, 1)
+    cmd(0x50)
+    slice_(552, 1)
+    cmd(0xF0, 0x7D)
+    cmd(0x61, 0x00, 0xB0, 0x01, 0xE0)
+    cmd(0x65)
+    slice_(548, 4)
+    cmd(0x82)
+    slice_(553, 1)
+    cmd(0xE3, 0x22)
+    cmd(0xE7, 0x1C)
+    cmd(0xE9, 0x01)
+    cmd(0x20)
+    slice_(0, 535)
+    busy()
+    cmd(0x10)
+    out.extend(_seq_escape(0x03))  # IMAGE
+    cmd(0x04)
+    busy()
+    cmd(0x12, 0x00)
+    busy()
+    cmd(0x00, 0x27, 0xA9)
+    cmd(0x02, 0x00)
+    busy()
+    out.extend(_seq_escape(0x05, 0x01, 0x00))  # 1 ms
+    cmd(0x07, 0xA5)
+    out.extend(_seq_escape(0x00))  # END
+    return bytes(out)
+
+
+def _slot_payload(record: bytes, phase: int) -> bytes:
+    """A 554-byte slot: the raw B5E3 record plus the two phase bytes."""
+    if len(record) != RECORD_SIZE:
+        raise ValueError("record must be 552 bytes")
+    return record + bytes((0x97 if phase else 0x37, record[5] ^ 0x80))
+
+
+def _mode_body(instance: int, index: int, name: str, passes: int, slots: tuple[int, ...],
+               tmin: int, tmax: int, policy: int, seq: bytes) -> bytes:
+    if len(name) > 11:
+        raise ValueError("mode name too long")
+    slot_arr = list(slots) + [0xFF] * (8 - len(slots))
+    vsn1 = [0] * 8
+    head = bytearray(37)
+    head[0] = instance
+    head[1] = index
+    head[2:14] = name.encode("ascii").ljust(12, b"\x00")[:12]
+    head[14] = 0xFF  # inherit panel colour scheme
+    head[15] = passes
+    struct.pack_into("<bb", head, 16, tmin, tmax)
+    head[18] = policy
+    head[19:27] = bytes(slot_arr)
+    head[27:35] = bytes(vsn1)
+    stored = seq
+    if len(seq) > 1024:
+        raise ValueError("sequence too long")
+    compressed = _deflate_raw(seq)
+    if len(compressed) < len(seq):
+        stored = compressed
+        seq_len_word = len(stored) | MODE_SEQ_COMPRESSED
+    else:
+        seq_len_word = len(stored)
+    struct.pack_into("<H", head, 35, seq_len_word)
+    # 0xAE tail v1: experimental, cost 0, scrub none.
+    return bytes(head) + stored + bytes((1, 0x01, 0, 0xFF))
+
+
+def _packet(num: int, pid: int, body: bytes) -> bytes:
+    if pid >= 0x80:
+        return bytes((num & 0xFF, pid)) + struct.pack("<H", len(body)) + body
+    return bytes((num & 0xFF, pid)) + body
+
+
+def _band_windows(waveform: B5E3Waveform) -> list[tuple[int, int, int]]:
+    """(descriptor_index, temp_min_c, temp_max_c) for every B5E3 band in 15..30 C.
+
+    B5E3 selects on (min_centi, max_centi] with whole-degree readings; OpenDisplay
+    compares inclusively. Compute the exact whole-degree intersection and use
+    REJECT outside it, so the firmware never applies a neighbouring band's table.
+    """
+    out = []
+    for desc in waveform.descriptors:
+        if desc is None:
+            continue
+        lo = max(TEMP_MIN_C, desc.temperature_min_centi // 100 + 1)
+        hi = min(TEMP_MAX_C, desc.temperature_max_centi // 100)
+        if lo <= hi:
+            out.append((desc.index, lo, hi))
+    return out
+
+
+@dataclass(frozen=True)
+class B5E3Config:
+    blob: bytes
+    packets: tuple[bytes, ...]
+    slot_raw: tuple[bytes, ...]
+    modes: tuple[dict, ...]
+    sequence: bytes
+    size: int
+
+
+def build_opendisplay_config(waveform: B5E3Waveform, *, instance: int = 0,
+                             compress: bool = True) -> B5E3Config:
+    """Build a complete OpenDisplay config blob for the Hanshow 437Q-N.
+
+    Modes 1..N each describe one B5E3 temperature band and are two-pass:
+    lut_slot[0] is that band's phase-0 record, lut_slot[1] its phase-1 record.
+    Mode 0 is the single-pass fallback required by the mode-0 invariant, using
+    the first band's phase-0 slot (no temperature window, ADVISORY policy).
+    Slots are 554 bytes (552-byte record + 0x50 byte + 0x82 byte). They are
+    usually deflated in the config (OD_EPD_LUT_CACHE > 0 on the target).
+    """
+    bands = _band_windows(waveform)
+    if not bands:
+        raise WaveformError("temperature", "waveform has no band inside 15..30 C")
+    if 2 * len(bands) > LUT_SLOT_MAX:
+        raise WaveformError("slots", "more records than the 16-slot limit")
+    seq = make_drive_sequence()
+    raw_slots: list[bytes] = []
+    slot_packets: list[bytes] = []
+    slot = 0
+    for desc_idx, _lo, _hi in bands:
+        for phase in (0, 1):
+            raw = _slot_payload(waveform.record(desc_idx, phase), phase)
+            raw_slots.append(raw)
+            if compress:
+                z = _deflate_raw(raw)
+                body = struct.pack("<BBH", instance, LUT_SLOT_COMPRESSED | slot,
+                                   _crc16(z)) + z
+            else:
+                body = struct.pack("<BBH", instance, slot, _crc16(raw)) + raw
+            slot_packets.append(_packet(0, 0xAF, body))  # number fixed below
+            slot += 1
+
+    modes: list[dict] = []
+    mode_packets: list[bytes] = []
+    # Mode 0: single pass, first band phase 0, no window.
+    mode_packets.append(_packet(0, 0xAE, _mode_body(instance, 0, "fallback", 1,
+                                                    (0,), 0, 0, TEMP_POLICY_ADVISORY, seq)))
+    modes.append({"index": 0, "name": "fallback", "passes": 1, "slots": (0,),
+                  "tmin": 0, "tmax": 0, "policy": TEMP_POLICY_ADVISORY, "fallback": True})
+    for band_no, (desc_idx, lo, hi) in enumerate(bands, start=1):
+        slots = (2 * (band_no - 1), 2 * (band_no - 1) + 1)
+        name = f"b5e3_{lo}"
+        body = _mode_body(instance, band_no, name, 2, slots, lo, hi, TEMP_POLICY_REJECT, seq)
+        mode_packets.append(_packet(0, 0xAE, body))
+        modes.append({"index": band_no, "name": name, "passes": 2, "slots": slots,
+                      "descriptor": desc_idx, "tmin": lo, "tmax": hi,
+                      "policy": TEMP_POLICY_REJECT})
+
+    # Legacy required singletons.
+    sys = bytearray(22)
+    struct.pack_into("<H", sys, 0, 0)  # no Telink enum value; config-driven path ignores it
+    sys[2] = 0x01  # BLE
+    sys[3] = 0x01 | 0x40  # PWR_PIN | PWR_PIN_ACTIVE_LOW
+    sys[4] = PINS["pwr"]
+    sys[20] = 0xFF
+    sys[21] = 0xFF
+    man = bytes(22)
+    pwr = bytes(30)
+
+    disp = bytearray(46)
+    disp[0] = instance
+    disp[1] = DISPLAY_TECH_E_PAPER
+    struct.pack_into("<H", disp, 2, PANEL_IC_UNDEFINED)
+    struct.pack_into("<H", disp, 4, FRAME_WIDTH)
+    struct.pack_into("<H", disp, 6, FRAME_HEIGHT)
+    disp[15] = PINS["reset"]
+    disp[16] = PINS["busy"]
+    disp[17] = PINS["dc"]
+    disp[18] = PINS["cs"]
+    disp[19] = PINS["data"]
+    disp[20] = 0  # partial_update_support: none
+    disp[21] = COLOR_SCHEME_BWRY
+    disp[22] = TRANSMISSION_MODE_DIRECT_WRITE
+    disp[23] = PINS["clk"]
+    disp[24] = 0xFF  # cs_pin_2
+
+    panel = bytearray(13)
+    panel[0] = instance
+    panel[1] = 0x01 | 0x02  # BUSY_USABLE | LUT_SUPPORTED
+    panel[2] = 1  # BUSY idle high
+    struct.pack_into("<H", panel, 3, 45000)
+    struct.pack_into("<H", panel, 5, 0)
+    panel[7:11] = bytes((0, 1, 2, 3))
+    panel[11] = 1 + len(bands)  # mode_count
+    panel[12] = 0  # sleep sequence empty; each pass sequence ends with 0x07 0xA5
+    panel_tail = struct.pack("<BHHBBBB", 1, 0x0437, 1, 0, 0, 0, 0)
+    panel_tail = panel_tail[:7] + bytes((0, 45))  # lut_family NONE, busy_timeout_s 45
+
+    bodies = [
+        (0x01, bytes(sys)),
+        (0x02, man),
+        (0x04, pwr),
+        (0x20, bytes(disp)),
+        (0xB1, bytes(panel) + panel_tail),
+    ]
+    for pkt in slot_packets:
+        bodies.append((0xAF, pkt[4:]))
+    for pkt in mode_packets:
+        bodies.append((0xAE, pkt[4:]))
+    numbered: list[bytes] = []
+    for i, (pid, body) in enumerate(bodies):
+        numbered.append(_packet(i, pid, body))
+    blob_body = bytes((0, 0, OPEN_DISPLAY_CONFIG_VERSION)) + b"".join(numbered)
+    blob = blob_body + struct.pack("<H", _crc16(blob_body))
+    return B5E3Config(blob=blob, packets=tuple(numbered), slot_raw=tuple(raw_slots),
+                      modes=tuple(modes), sequence=seq, size=len(blob))

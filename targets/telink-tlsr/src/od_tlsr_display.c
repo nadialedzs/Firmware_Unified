@@ -540,11 +540,23 @@ bool od_drive_app_adopt(const od_color_geometry_t *frame, uint8_t passes, bool c
 
 bool od_drive_app_panel_busy(void) { return s_claim_screen; }
 
-/* The glass reading from the last panel-up, while it is under an hour old. */
+/* START asks for the glass temperature before its own panel_up(). If no session is active, do a
+ * short rail cycle now so the mode choice uses a fresh sensor read instead of the one-hour cache
+ * from an earlier update; panel_up() will read it again for the pass. Inside a session the
+ * panel-up cache is what the display path already selected the mode with. */
 int8_t od_drive_app_temp_c(void)
 {
+    const struct DisplayConfig *d = display_cfg();
     int8_t c;
 
+    if (!od_display_active() && d != NULL && !s_claim_screen) {
+        if (panel_power_up(d)) {
+            panel_power_down();
+        }
+        if (od_tlsr_display_temperature(&c)) {
+            return c;
+        }
+    }
     return od_tlsr_display_temperature(&c) ? c : OD_DRIVE_TEMP_UNKNOWN;
 }
 
@@ -948,6 +960,20 @@ bool od_xfer_app_refresh(uint8_t mode, bool *completed)
     *completed = od_display_refresh(mode);
     return true;
 }
+
+#if OD_CAP_DISPLAYED_ETAG
+static uint32_t s_displayed_etag;
+
+uint32_t od_xfer_app_displayed_etag(void)
+{
+    return s_displayed_etag;
+}
+
+void od_xfer_app_set_displayed_etag(uint32_t etag)
+{
+    s_displayed_etag = etag;
+}
+#endif
 
 uint32_t od_xfer_app_now_ms(void)
 {

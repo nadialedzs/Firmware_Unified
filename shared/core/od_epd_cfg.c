@@ -224,7 +224,12 @@ static const od_cfg_entry_t *mode_entry(uint8_t mode)
 OD_STATIC_ASSERT(OD_EPD_SEQ_INFLATE_MAX >= 512u && OD_EPD_SEQ_INFLATE_MAX <= OD_LUT_MAX_BYTES,
                  "inflated sequence buffer: the largest generated sequence is ~500 B");
 
-static uint8_t s_seq_buf[OD_EPD_SEQ_INFLATE_MAX];
+#if defined(__tc32__)
+#define OD_EPD_SEQ_SCRATCH __attribute__((section(".data_no_init")))
+#else
+#define OD_EPD_SEQ_SCRATCH
+#endif
+static uint8_t s_seq_buf[OD_EPD_SEQ_INFLATE_MAX] OD_EPD_SEQ_SCRATCH;
 static uint16_t s_seq_buf_len;
 static uint8_t s_seq_buf_mode;
 static uint32_t s_seq_buf_gen;

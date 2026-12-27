@@ -436,3 +436,109 @@ class ReferenceWaveformTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ConfigTests(unittest.TestCase):
+    """drive packet generator: 8 compressed slots, temperature modes and phase bytes."""
+
+    @classmethod
+    def setUpClass(cls):
+        import zlib
+        cls.wave = B.parse_waveform(bytes(_make_synthetic()))
+        cls.cfg = B.build_opendisplay_config(cls.wave)
+        raw = cls.cfg.blob
+        assert raw[:3] == bytes((0, 0, B.OPEN_DISPLAY_CONFIG_VERSION))
+        cls.packets = []
+        o = 3
+        while o < len(raw) - 2:
+            num, pid = raw[o], raw[o + 1]
+            o += 2
+            if pid >= 0x80:
+                ln = struct.unpack_from("<H", raw, o)[0]
+                o += 2
+            else:
+                ln = {0x01: 22, 0x02: 22, 0x04: 30, 0x20: 46}[pid]
+            body = raw[o:o + ln]
+            o += ln
+            cls.packets.append((pid, body))
+        assert o == len(raw) - 2
+        cls.crc_ok = struct.unpack_from("<H", raw, o)[0] == B._crc16(raw[:-2])
+
+    def test_size_and_framing(self):
+        self.assertTrue(self.crc_ok)
+        self.assertLessEqual(self.cfg.size, B.CONFIG_MAX_SIZE)
+        ids = [p[0] for p in self.packets]
+        self.assertEqual(ids[:5], [0x01, 0x02, 0x04, 0x20, 0xB1])
+        self.assertEqual(ids.count(0xAF), 8)
+        self.assertEqual(ids.count(0xAE), 5)
+        self.assertEqual([p[0] for p in self.packets[5:]], [0xAF] * 8 + [0xAE] * 5)
+
+    def test_slots_are_compressed_554_byte_records_with_phase_bytes(self):
+        import zlib
+        slots = [b for pid, b in self.packets if pid == 0xAF]
+        for i, body in enumerate(slots):
+            self.assertEqual(body[0], 0)
+            self.assertEqual(body[1], 0x80 | i)
+            stored = body[4:]
+            self.assertEqual(struct.unpack_from("<H", body, 2)[0], B._crc16(stored))
+            raw = zlib.decompress(stored, -10)
+            self.assertEqual(len(raw), 554)
+            self.assertEqual(raw, self.cfg.slot_raw[i])
+            phase = i & 1
+            self.assertEqual(raw[552], 0x97 if phase else 0x37)
+            self.assertEqual(raw[553], raw[5] ^ 0x80)
+
+    def test_modes_and_temperature_windows(self):
+        modes = [(m["index"], m["passes"], m["slots"], m["tmin"], m["tmax"], m["policy"])
+                 for m in self.cfg.modes]
+        self.assertEqual(modes[0], (0, 1, (0,), 0, 0, 0))
+        self.assertEqual(modes[1:], [
+            (1, 2, (0, 1), 15, 15, 2),
+            (2, 2, (2, 3), 16, 20, 2),
+            (3, 2, (4, 5), 21, 25, 2),
+            (4, 2, (6, 7), 26, 30, 2),
+        ])
+
+    def test_every_mode_carries_the_same_valid_sequence(self):
+        import zlib
+        seqs = [b for pid, b in self.packets if pid == 0xAE]
+        for body in seqs:
+            passes = body[15]
+            v = struct.unpack_from("<H", body, 35)[0]
+            stored = v & 0x7FFF
+            seq = body[37:37 + stored]
+            if v & 0x8000:
+                seq = zlib.decompress(seq, -10)
+            self.assertEqual(seq, self.cfg.sequence)
+            self.assertEqual(seq.count(bytes((0, 0x03))), 1)  # one IMAGE marker per pass
+            self.assertEqual(passes, 1 if body[1] == 0 else 2)
+            self.assertEqual(body[14], 0xFF)
+            slots = body[19:27]
+            if passes == 2:
+                self.assertEqual(body[27:35], bytes(8))
+                self.assertEqual(body[18], B.TEMP_POLICY_REJECT)
+            self.assertNotEqual(slots[0], 0xFF)
+
+    def test_slot_slices_cover_phase_and_lut(self):
+        seq = self.cfg.sequence
+        slices = []
+        i = 0
+        while i < len(seq):
+            n = seq[i]
+            if n:
+                i += 1 + n
+                continue
+            e = seq[i + 1]
+            if e == 0:
+                break
+            if e == 0x0B:
+                slices.append(struct.unpack_from("<HH", seq, i + 2))
+                i += 6
+            elif e in (1, 3, 4):
+                i += 2
+            elif e in (5, 7):
+                i += 4
+            else:
+                self.fail(f"unexpected escape {e:#x}")
+        self.assertEqual(slices, [(0, 5), (539, 7), (6, 1), (552, 1), (548, 4),
+                                  (553, 1), (0, 535)])
